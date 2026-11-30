@@ -9,6 +9,7 @@ export function getLeadGenUrl() {
 import { Project, ProjectFormData, FileData, LayoutEntity, LayoutOverlay, PlotStatus, Landmark, Captain, Agent } from '@/types/project';
 import type { AppNotification } from '@/types/plotmap';
 import { mapPlotMapField } from '@/lib/plotMap.mjs';
+import { isPlotFamily } from '@/lib/propertySchema.mjs';
 export type { Project, ProjectFormData, FileData, LayoutEntity, LayoutOverlay, PlotStatus, Captain, Agent };
 
 // Exported (with getAuthHeaders, COMMON_FETCH_OPTIONS and handleResponse below)
@@ -84,7 +85,10 @@ export function transformBackendToFrontend(backendProject: any): Project {
   return {
     id: String(id),   // ✅ guaranteed string (or "undefined" logged above)
     name: backendProject.projectName || backendProject.name || '',
-    type: backendProject.projectType || backendProject.type || 'flat',
+    // propertyType decides plot vs not (same rule as the server); the stored projectType alone left plots saved as 'flat' typed wrongly.
+    type: isPlotFamily({ propertyType: backendProject.propertyType, projectType: backendProject.projectType || backendProject.type })
+      ? 'plot'
+      : (backendProject.projectType || backendProject.type || 'flat').toLowerCase() === 'plot' ? 'flat' : (backendProject.projectType || backendProject.type || 'flat'),
     city: backendProject.city || '',
     location: backendProject.location || '',
     latitude: backendProject.latitude,
