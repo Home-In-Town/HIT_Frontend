@@ -10,7 +10,7 @@ import CaptainCombobox from '@/components/dashboard/CaptainCombobox';
 import AgentCombobox from '@/components/dashboard/AgentCombobox';
 import toast from 'react-hot-toast';
 import { getPropertyLabel } from '@/lib/getPropertyLabel';
-import { plotSummary } from '@/lib/propertySummary';
+import { plotSummary, isPlotSource } from '@/lib/propertySummary';
 import { showPlotMapAction } from '@/lib/plotMap.mjs';
 
 interface ProjectTableProps {
@@ -353,15 +353,18 @@ export default function ProjectTable({ projects, onDelete, onCopyLink, onAssignC
                             Edit Details
                           </Link>
 
-                          <button
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              router.push(`/dashboard/projects/${project.id}/layout-editor`);
-                            }}
-                            className="text-[#57534E] block px-4 py-3 text-sm font-bold hover:bg-[#FAF7F2] hover:text-[#B45309] w-full text-left transition-colors"
-                          >
-                            Layout Editor
-                          </button>
+                          {/* Plots/lands only; flats and apartments have no layout editor. */}
+                          {isPlotSource(project) && (
+                            <button
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                router.push(`/dashboard/projects/${project.id}/layout-editor`);
+                              }}
+                              className="text-[#57534E] block px-4 py-3 text-sm font-bold hover:bg-[#FAF7F2] hover:text-[#B45309] w-full text-left transition-colors"
+                            >
+                              Layout Editor
+                            </button>
+                          )}
                           {showPlotMapAction(project) && (
                             <button
                               onClick={() => {
