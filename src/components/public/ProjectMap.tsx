@@ -13,6 +13,7 @@ import {
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAP_LIBRARIES } from '@/lib/mapLibraries';
+import { projectKind } from '@/lib/propertySummary';
 import { ApiError, mediaApi, projectsApi, saveProjectLandmarks, saveLayoutEntitiesVersioned } from '@/lib/api';
 import { Landmark, LayoutEntity, OpenSpaceCategory, Project } from '@/types/project';
 import {
@@ -719,7 +720,7 @@ useEffect(() => {
     let filtered = allProjects.filter((p) => {
       if (p.latitude == null || p.longitude == null) return false;
       const pos = new google.maps.LatLng(p.latitude, p.longitude);
-      const typeMatch = selectedPropertyTypes.length === 0 || selectedPropertyTypes.includes(p.type);
+      const typeMatch = selectedPropertyTypes.length === 0 || selectedPropertyTypes.includes(projectKind(p));
       return bounds.contains(pos) && typeMatch;
     });
 
@@ -1908,7 +1909,7 @@ clearNeighborhood: () => {
         if (p.latitude == null || p.longitude == null) return false;
 
         const pos = new google.maps.LatLng(p.latitude, p.longitude);
-        const typeMatch = propertyTypes.length === 0 || propertyTypes.includes(p.type);
+        const typeMatch = propertyTypes.length === 0 || propertyTypes.includes(projectKind(p));
         return bounds!.contains(pos) && typeMatch;
       });
 

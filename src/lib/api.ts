@@ -9,6 +9,8 @@ export function getLeadGenUrl() {
 import { Project, ProjectFormData, FileData, LayoutEntity, LayoutOverlay, PlotStatus, Landmark, Captain, Agent } from '@/types/project';
 import type { AppNotification } from '@/types/plotmap';
 import { mapPlotMapField } from '@/lib/plotMap.mjs';
+import { isPlotFamily } from '@/lib/propertySchema.mjs';
+import { planConfigFields } from '@/lib/plotConfig.mjs';
 export type { Project, ProjectFormData, FileData, LayoutEntity, LayoutOverlay, PlotStatus, Captain, Agent };
 
 // Exported (with getAuthHeaders, COMMON_FETCH_OPTIONS and handleResponse below)
@@ -84,7 +86,10 @@ export function transformBackendToFrontend(backendProject: any): Project {
   return {
     id: String(id),   // ✅ guaranteed string (or "undefined" logged above)
     name: backendProject.projectName || backendProject.name || '',
-    type: backendProject.projectType || backendProject.type || 'flat',
+    // propertyType decides plot vs not (same rule as the server); the stored projectType alone left plots saved as 'flat' typed wrongly.
+    type: isPlotFamily({ propertyType: backendProject.propertyType, projectType: backendProject.projectType || backendProject.type })
+      ? 'plot'
+      : (backendProject.projectType || backendProject.type || 'flat').toLowerCase() === 'plot' ? 'flat' : (backendProject.projectType || backendProject.type || 'flat'),
     city: backendProject.city || '',
     location: backendProject.location || '',
     latitude: backendProject.latitude,
@@ -105,9 +110,12 @@ export function transformBackendToFrontend(backendProject: any): Project {
     registrationCharges: backendProject.pricing?.registrationCharges ?? backendProject.registrationCharges ?? undefined,
     maintenanceCharges: backendProject.pricing?.maintenanceCharges ?? backendProject.maintenanceCharges ?? '',
     otherCharges: backendProject.pricing?.otherCharges ?? backendProject.otherCharges ?? '',
-    bhkOptions: backendProject.configuration?.bhkOptions ?? backendProject.bhkOptions ?? [],
-    carpetAreaRange: backendProject.configuration?.carpetAreaRange ?? backendProject.carpetAreaRange ?? '',
-    floorRange: backendProject.configuration?.floorRange ?? backendProject.floorRange ?? '',
+    // Plots drop BHK/carpet/floors here: stored plots keep stale 3/4 BHK until migrated, and every dashboard card prints these.
+    ...planConfigFields(backendProject, {
+      bhkOptions: backendProject.configuration?.bhkOptions ?? backendProject.bhkOptions ?? [],
+      carpetAreaRange: backendProject.configuration?.carpetAreaRange ?? backendProject.carpetAreaRange ?? '',
+      floorRange: backendProject.configuration?.floorRange ?? backendProject.floorRange ?? '',
+    }),
     plotSizeRange: backendProject.configuration?.plotSizeRange ?? backendProject.plotSizeRange ?? '',
     // Absent on every project saved before plot details existed; the cards then fall back to plotSizeRange.
     plotDetails: backendProject.plotDetails ?? undefined,

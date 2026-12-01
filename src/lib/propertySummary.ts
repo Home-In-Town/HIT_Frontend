@@ -34,6 +34,16 @@ function normalise(p: SummarySource) {
   };
 }
 
+/**
+ * 'plot' or the stored flat-style type, for the public map's flat/plot filter. Previous behaviour: the filter read
+ * only the stored projectType, so plots saved as 'flat' (or 'Plot' with a capital) were listed under the wrong chip.
+ */
+export function projectKind(p: SummarySource | null | undefined): string {
+  if (isPlotSource(p)) return 'plot';
+  const t = (p?.type ?? '').toLowerCase();
+  return !t || t === 'plot' ? 'flat' : t;
+}
+
 /** Plot / land project (same rule as the form and the server). */
 export function isPlotSource(p: SummarySource | null | undefined): boolean {
   return !!p && isPlotFamily(normalise(p));

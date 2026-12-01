@@ -5,7 +5,7 @@ import { Project } from '@/types/project';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getPropertyLabel } from '@/lib/getPropertyLabel';
-import { plotSummary } from '@/lib/propertySummary';
+import { plotSummary, isPlotSource } from '@/lib/propertySummary';
 import { showPlotMapAction } from '@/lib/plotMap.mjs';
 
 interface ProjectGridProps {
@@ -97,12 +97,15 @@ export default function ProjectGrid({ projects, onDelete, onCopyLink }: ProjectG
               >
                 Edit
               </Link>
-              <button
-                onClick={() => router.push(`/dashboard/projects/${project.id}/layout-editor`)}
-                className="px-4 py-2 text-xs font-bold text-white bg-[#B45309] rounded-xl hover:bg-[#92400E] transition-all shadow-md shadow-[#B45309]/10"
-              >
-                Layout
-              </button>
+              {/* Plots/lands only; flats and apartments have no layout editor. */}
+              {isPlotSource(project) && (
+                <button
+                  onClick={() => router.push(`/dashboard/projects/${project.id}/layout-editor`)}
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#B45309] rounded-xl hover:bg-[#92400E] transition-all shadow-md shadow-[#B45309]/10"
+                >
+                  Layout
+                </button>
+              )}
               {showPlotMapAction(project) && (
                 <button
                   onClick={() => router.push(`/dashboard/projects/${project.id}/plot-map`)}

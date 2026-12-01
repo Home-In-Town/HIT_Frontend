@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Project, ProjectFormData, AMENITIES, ProjectStatus } from '@/types/project';
 import { projectsApi, mediaApi} from '@/lib/api';
 import { FAMILY_CHOICES, PLOT_PROPERTY_TYPES, nonPlotTypesFor, PropertyCategory, PropertyFamilyChoice } from '@/lib/propertyConfig';
@@ -304,7 +305,7 @@ export default function ProjectForm({ initialData, mode }: ProjectFormProps) {
   return Object.keys(errors).length === 0;
 };
 
-  const handleSubmit = async (e: React.FormEvent, publish = false) => {
+  const handleSubmit = async (e: React.FormEvent, publish = false, openLayoutEditor = false) => {
   e.preventDefault();
 
   setError(null);
@@ -486,7 +487,8 @@ export default function ProjectForm({ initialData, mode }: ProjectFormProps) {
     }
   }
 
-    router.push('/dashboard/projects');
+    // Plot / land create flow: the layout editor needs a saved project id, so the draft is saved first and the user lands there.
+    router.push(openLayoutEditor && family === 'plot' ? `/dashboard/projects/${project.id}/layout-editor` : '/dashboard/projects');
   } catch (err: any) {
     console.error('API error:', err);
     const code = apiCode(err);
@@ -1654,6 +1656,33 @@ export default function ProjectForm({ initialData, mode }: ProjectFormProps) {
         </div>
       </section>
 
+      {/* Layout Editor entry - plot / land family only, never for flats. The booking status of a plot comes from
+          its layout map; flats keep their unit setup above. Previous behaviour: the editor was reachable only from the project list. */}
+      {family === 'plot' && (
+        <section className="bg-white p-6 sm:p-8 rounded-xl border border-[#E7E5E4] shadow-sm">
+          <h2 className="text-xl font-bold text-[#2A2A2A] mb-2 font-serif">Layout Editor</h2>
+          <p className="text-sm text-[#57534E] mb-4">
+            Upload your layout image and mark every plot. The plot booking status (available / booked) is shown from this layout map.
+          </p>
+          {mode === 'edit' && initialData?.id ? (
+            <Link
+              href={`/dashboard/projects/${initialData.id}/layout-editor`}
+              className="inline-block px-6 py-3 bg-[#B45309] text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-[#92400E] transition-all"
+            >
+              Open Layout Editor
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => handleSubmit(e, false, true)}
+              disabled={loading || uploading}
+              className="px-6 py-3 bg-[#B45309] text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-[#92400E] transition-all disabled:opacity-50"
+            >
+              Save Draft &amp; Open Layout Editor
+            </button>
+          )}
+        </section>
+      )}
       {/* Actions */}
       <div className="sticky bottom-6 bg-white/60 backdrop-blur-xl border border-[#E7E5E4] p-6 rounded-[2rem] flex flex-col-reverse sm:flex-row gap-4 sm:justify-end z-30 shadow-2xl shadow-[#B45309]/10">
         <button

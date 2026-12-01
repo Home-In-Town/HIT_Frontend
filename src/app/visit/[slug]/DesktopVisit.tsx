@@ -13,6 +13,7 @@ import { buildMediaItems } from "@/utils/buildMediaItems";
 import { derivePricePerSqFt } from "@/utils/pricePerSqFt";
 import { isPlotSource, plotRows } from "@/lib/propertySummary";
 import MediaGallery from "@/components/public/MediaGallery";
+import PlotStatusSummary from "@/components/public/PlotStatusSummary";
 import dynamic from "next/dynamic";
 type FloorPlan = {
   title: string;
@@ -490,6 +491,10 @@ const getImageUrl = (val: any) => typeof val === 'object' && val !== null ? val.
                                       {/* ----------------------------- */}
             {/* BOOKING STATUS */}
             {/* ----------------------------- */}
+            {/* Plots: status only from the layout map (renders nothing without one). Flats keep the block below. */}
+            {isPlot ? (
+              <PlotStatusSummary slug={project.slug ?? project.id} className="mt-5" />
+            ) : (
             <div
             id="booking-status"
               className="mt-5 rounded-xl bg-white p-4 shadow-sm"
@@ -546,7 +551,7 @@ const getImageUrl = (val: any) => typeof val === 'object' && val !== null ? val.
                 </p>
               </div>
             </div>
-
+            )}
             <div 
             id="builder-info"
             className="mt-6 md:mt-8 mb-10 rounded-xl md:rounded-2xl bg-white p-4 md:p-6 shadow-sm">
@@ -859,9 +864,10 @@ const getImageUrl = (val: any) => typeof val === 'object' && val !== null ? val.
   infoRow('Location',       `${project.location}, ${project.city}`);
   infoRow('Status',         formatStatus(project.projectStatus), C.green);
   if (project.type)               infoRow('Property Type',  project.propertyType || (project.type.charAt(0).toUpperCase() + project.type.slice(1)));
-  if (project.bhkOptions?.length) infoRow('BHK Options',    project.bhkOptions.join(' / '));
-  if (project.floorRange)         infoRow('Total Floors',   project.floorRange);
-  if (project.carpetAreaRange)    infoRow('Carpet Area',    project.carpetAreaRange);
+  // Plots and lands never print BHK / floors / carpet area (stale values from an earlier category stay hidden).
+  if (!isPlot && project.bhkOptions?.length) infoRow('BHK Options',    project.bhkOptions.join(' / '));
+  if (!isPlot && project.floorRange)         infoRow('Total Floors',   project.floorRange);
+  if (!isPlot && project.carpetAreaRange)    infoRow('Carpet Area',    project.carpetAreaRange);
   if (project.plotSizeRange)      infoRow('Plot Size Range',project.plotSizeRange);
   if (project.facingOptions?.length) infoRow('Facing',      project.facingOptions.join(', '));
   if (typeof project.gatedCommunity === 'boolean')
@@ -974,41 +980,41 @@ const getImageUrl = (val: any) => typeof val === 'object' && val !== null ? val.
   // ════════════════════════════════════════════════
   // BOOKING STATUS
   // ════════════════════════════════════════════════
-  checkPage(55);
-  sectionHead(isPlot ? 'Plot Booking Status' : 'Flat Booking Status');
+  // Plot booking status comes only from the layout map (shown on the page), so the PDF has no placeholder block for plots.
+  if (!isPlot) {
+    checkPage(55);
+    sectionHead('Flat Booking Status');
 
-  // Available badge
-  checkPage(10);
-  fillBg(C.greenLight); setDrw(C.green);
-  doc.roundedRect(margin, y, contentW, 9, 2, 2, 'FD');
-  setTxt(C.green); doc.setFontSize(8.5); doc.setFont('helvetica','bold');
-  doc.text('Available for Booking', margin + 5, y + 6.2);
-  y += 13;
+    // Available badge
+    checkPage(10);
+    fillBg(C.greenLight); setDrw(C.green);
+    doc.roundedRect(margin, y, contentW, 9, 2, 2, 'FD');
+    setTxt(C.green); doc.setFontSize(8.5); doc.setFont('helvetica','bold');
+    doc.text('Available for Booking', margin + 5, y + 6.2);
+    y += 13;
 
-  infoRow(isPlot ? 'Plots Available' : 'Units Available',
-    isPlot ? '8 vacant / 20 total' : '12 vacant / 30 total', C.green);
-  y += 2;
+    infoRow('Units Available', '12 vacant / 30 total', C.green);
+    y += 2;
 
-  // Progress
-  checkPage(14);
-  setTxt(C.gray700); doc.setFontSize(7.5); doc.setFont('helvetica','normal');
-  doc.text('Booking Progress', margin + 3, y);
-  setTxt(C.green); doc.setFont('helvetica','bold');
-  doc.text('60% Sold', margin + contentW - 3, y, { align: 'right' });
-  y += 5;
-  progressBar(60, margin, y, contentW);
-  y += 9;
+    // Progress
+    checkPage(14);
+    setTxt(C.gray700); doc.setFontSize(7.5); doc.setFont('helvetica','normal');
+    doc.text('Booking Progress', margin + 3, y);
+    setTxt(C.green); doc.setFont('helvetica','bold');
+    doc.text('60% Sold', margin + contentW - 3, y, { align: 'right' });
+    y += 5;
+    progressBar(60, margin, y, contentW);
+    y += 9;
 
-  // Note card
-  checkPage(12);
-  fillBg(C.gray50); setDrw(C.gray200);
-  doc.roundedRect(margin, y, contentW, 10, 2, 2, 'FD');
-  setTxt(C.amber); doc.setFontSize(7.5); doc.setFont('helvetica','bold');
-  const noteText = isPlot
-    ? 'Limited premium plots available. Early booking recommended.'
-    : 'Only a few premium flats remain. Price lock available.';
-  doc.text(noteText, margin + 5, y + 7);
-  y += 15;
+    // Note card
+    checkPage(12);
+    fillBg(C.gray50); setDrw(C.gray200);
+    doc.roundedRect(margin, y, contentW, 10, 2, 2, 'FD');
+    setTxt(C.amber); doc.setFontSize(7.5); doc.setFont('helvetica','bold');
+    const noteText = 'Only a few premium flats remain. Price lock available.';
+    doc.text(noteText, margin + 5, y + 7);
+    y += 15;
+  }
 
   // ════════════════════════════════════════════════
   // AMENITIES
@@ -1096,7 +1102,7 @@ const getImageUrl = (val: any) => typeof val === 'object' && val !== null ? val.
   const shareText = [
     project.name,
     `${project.location}, ${project.city}`,
-    project.bhkOptions?.length ? project.bhkOptions.join(', ') : '',
+    !isPlot && project.bhkOptions?.length ? project.bhkOptions.join(', ') : '',
     'Starting Rs. 65L onwards',
     project.projectStatus ? formatStatus(project.projectStatus) : '',
     'RERA Approved',
